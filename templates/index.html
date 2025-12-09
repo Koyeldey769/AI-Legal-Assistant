@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>AI Legal Assistant – India</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>AI Legal Assistant <span>🇮🇳</span></h1>
+            <p class="subtitle">Summarize Indian case files & get basic outcome insights</p>
+        </header>
+
+        {% if error %}
+        <div class="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" class="card" enctype="multipart/form-data">
+            <label for="pdf_file">Upload Case PDF (optional)</label>
+            <input type="file" id="pdf_file" name="pdf_file" accept="application/pdf">
+        
+            <label for="case_text">Or Paste Case Facts / Judgment Text</label>
+            <textarea id="case_text" name="case_text" rows="15"
+                placeholder="Paste FIR, facts, arguments, or judgment text here..."></textarea>
+        
+            <button type="submit" class="btn-primary">Analyze Case</button>
+        </form>
+
+        <footer>
+            <p class="footer-text">For academic/demo purposes only – not legal advice.</p>
+        </footer>
+    </div>
+</body>
+
+</html>

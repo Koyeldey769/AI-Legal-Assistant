@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Analysis Result – AI Legal Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Case Analysis Result</h1>
+            <a href="{{ url_for('index') }}" class="back-link">&larr; Analyze another case</a>
+        </header>
+
+        <section class="grid">
+            <div class="card">
+                <h2>Summary</h2>
+                <p>{{ summary }}</p>
+            </div>
+
+            <div class="card">
+                <h2>Predicted Outcome</h2>
+                <p><strong>{{ prediction.predicted_outcome }}</strong></p>
+                <p>Confidence: {{ prediction.confidence }}%</p>
+            </div>
+        </section>
+
+        <section class="grid">
+            <div class="card">
+                <h2>Extracted Legal Details</h2>
+
+                {% if entities.court %}
+                <p><strong>Court:</strong> {{ entities.court }}</p>
+                {% endif %}
+
+                <p><strong>IPC Sections:</strong>
+                    {% if entities.ipc_sections %}
+                    {{ entities.ipc_sections | join(', ') }}
+                    {% else %}
+                    None detected
+                    {% endif %}
+                </p>
+
+                <p><strong>CrPC Sections:</strong>
+                    {% if entities.crpc_sections %}
+                    {{ entities.crpc_sections | join(', ') }}
+                    {% else %}
+                    None detected
+                    {% endif %}
+                </p>
+
+                <p><strong>All Sections Found:</strong>
+                    {% if entities.sections_all %}
+                    {{ entities.sections_all | join(', ') }}
+                    {% else %}
+                    None detected
+                    {% endif %}
+                </p>
+
+                <p><strong>Dates Mentioned:</strong>
+                    {% if entities.dates %}
+                    {{ entities.dates | join(', ') }}
+                    {% else %}
+                    None detected
+                    {% endif %}
+                </p>
+
+                <p><strong>Plaintiffs:</strong>
+                    {% if entities.plaintiffs %}
+                    {{ entities.plaintiffs | join(', ') }}
+                    {% else %}
+                    Not clearly found
+                    {% endif %}
+                </p>
+
+                <p><strong>Defendants:</strong>
+                    {% if entities.defendants %}
+                    {{ entities.defendants | join(', ') }}
+                    {% else %}
+                    Not clearly found
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="card">
+                <h2>Similar Cases (Demo)</h2>
+                {% if similar_cases %}
+                <ul class="case-list">
+                    {% for c in similar_cases %}
+                    <li>
+                        <strong>{{ c.title }}</strong><br>
+                        <span class="meta">{{ c.court }}</span><br>
+                        <span class="meta">Similarity: {{ c.score }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p>No similar cases dataset found.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Original Text</h2>
+            <pre class="original-text">{{ original_text }}</pre>
+        </section>
+<section class="card">
+    <h2>Chat With This Case (AI Assistant)</h2>
+    <p class="hint-text">Ask questions like: "What sections are involved?", "What is the main issue?", "Why is
+        conviction likely?".</p>
+
+    <div id="chat-box" class="chat-box">
+        <div class="chat-message ai">
+            <div class="bubble">
+                Case loaded. You can ask me questions about this case.
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-input-row">
+        <input type="text" id="chat-input" placeholder="Type your legal question about this case...">
+        <button id="chat-send" class="btn-primary">Send</button>
+    </div>
+</section>
+
+<script>
+    const chatBox = document.getElementById("chat-box");
+    const chatInput = document.getElementById("chat-input");
+    const chatSend = document.getElementById("chat-send");
+
+    function appendMessage(sender, text) {
+        const msg = document.createElement("div");
+        msg.classList.add("chat-message", sender);
+        const bubble = document.createElement("div");
+        bubble.classList.add("bubble");
+        bubble.textContent = text;
+        msg.appendChild(bubble);
+        chatBox.appendChild(msg);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendQuestion() {
+        const q = chatInput.value.trim();
+        if (!q) return;
+        appendMessage("user", q);
+        chatInput.value = "";
+
+        try {
+            const res = await fetch("{{ url_for('chat') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ question: q })
+            });
+            const data = await res.json();
+            appendMessage("ai", data.answer || "No answer.");
+        } catch (e) {
+            appendMessage("ai", "Error contacting AI assistant.");
+        }
+    }
+
+    chatSend.addEventListener("click", sendQuestion);
+    chatInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            sendQuestion();
+        }
+    });
+</script>
+{% if entities.offence_map %}
+<h3>📌 Offences Detected (IPC)</h3>
+<ul>
+    {% for section, crime in entities.offence_map.items() %}
+    <li>
+        <strong>{{ section }}:</strong> {{ crime }}<br>
+        <small>Penalty: {{ entities.punishment_map[section] }}</small>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+        <footer>
+            <p class="footer-text">This tool is for educational purposes and does not replace a licensed advocate.</p>
+        </footer>
+    </div>
+</body>
+
+</html>
